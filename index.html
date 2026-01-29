@@ -799,6 +799,7 @@
 
     // --- RENDER ALL ---
     function renderAll() {
+        recalculateKPIs(); // Calcoli in tempo reale
         renderSciTable();
         renderChecklistTable();
         renderPredictiveGrid();
@@ -806,6 +807,36 @@
         populateUnitSelect();
         renderReportsHistory(); // Nuova funzione
         initChart();
+    }
+
+    function recalculateKPIs() {
+        // 1. Update Total Reports from actual data
+        // Count history + base (mock base of 124 for demo, plus new ones)
+        // Let's assume the base 124 is static history, and we add appState.recentReports.length
+        // appState.totalReports is actually used as the source of truth, so we should update it *before* rendering if we want it dynamic based on something else.
+        // However, submitReport() already increments appState.totalReports.
+
+        // 2. Training KPI (Ore Formazione) Calculation based on Checklist
+        // If Checklist "Prevenzione e Formazione" section has "SÌ", improve the KPI slightly or just validate status.
+        const trainingItems = appState.checklistData.filter(i => i.section === "Prevenzione e Formazione");
+        const trainingYes = trainingItems.filter(i => i.outcome).length;
+        const trainingTotal = trainingItems.length;
+
+        // Logic: If 100% of training checklist is Yes, status becomes "Valid"
+        const trainingStatusEl = document.getElementById('kpiStatusTraining');
+        if (trainingStatusEl) {
+            if (trainingTotal > 0 && trainingYes === trainingTotal) {
+                trainingStatusEl.className = "validation-status status-valid";
+                trainingStatusEl.innerHTML = '<i class="fas fa-check-circle"></i> Validato (Checklist OK)';
+            } else {
+                trainingStatusEl.className = "validation-status status-pending";
+                trainingStatusEl.innerHTML = '<i class="fas fa-clock"></i> In attesa (Checklist incompleta)';
+            }
+        }
+
+        // 3. Near Miss Ratio Real-time Update
+        // Ratio = Total Reports / 10 (Mock formula)
+        // This is already done in updateDashboardKPIs, but let's centralize logic here if needed.
     }
 
     // --- GESTIONE IMMAGINI (Core Logic) ---
@@ -1202,7 +1233,16 @@
 
     function updateDashboardKPIs() {
         document.getElementById('totalReports').innerText = appState.totalReports;
-        document.getElementById('nmRatioVal').innerText = (appState.totalReports / 10).toFixed(1);
+
+        // Calcolo Ratio dinamico
+        const ratio = (appState.totalReports / 10).toFixed(1);
+        document.getElementById('nmRatioVal').innerText = ratio;
+
+        // Trend update based on recent activity
+        const recentCount = appState.recentReports.length;
+        // Mock trend logic: +1% for every recent report
+        const baseTrend = 15;
+        document.getElementById('nmTrend').innerText = baseTrend + recentCount;
     }
     function populateUnitSelect() {
         const select = document.getElementById('reportUnit');
@@ -1329,6 +1369,9 @@
     function closeModal(id) { document.getElementById(id).style.display = "none"; }
     function showToast(m) { const x=document.getElementById("toast"); x.innerText=m; x.className="toast show"; setTimeout(()=>x.className=x.className.replace("show",""),3000); }
     function showSection(sid, el) {
+        // Refresh data whenever a section is shown to ensure real-time updates
+        renderAll();
+
         document.querySelectorAll('.section').forEach(e=>e.classList.remove('active'));
         document.getElementById(sid).classList.add('active');
         document.querySelectorAll('.nav-links a').forEach(e=>e.classList.remove('active'));
