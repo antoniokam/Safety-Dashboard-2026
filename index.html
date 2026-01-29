@@ -384,6 +384,7 @@
         <ul class="nav-links">
             <li><a onclick="showSection('dashboard', this)" class="active"><i class="fas fa-chart-line"></i> Dashboard KPI</a></li>
             <li><a onclick="showSection('sci-rs', this)"><i class="fas fa-file-signature"></i> Controllo SCI-RS</a></li>
+            <li><a onclick="showSection('checklist', this)"><i class="fas fa-tasks"></i> Check-list HR</a></li>
             <li><a onclick="showSection('predictive', this)"><i class="fas fa-brain"></i> Analisi Predittiva</a></li>
             <li><a onclick="showSection('mobile', this)"><i class="fas fa-camera"></i> Segnalazione Mobile</a></li>
         </ul>
@@ -500,6 +501,34 @@
                         </tr>
                     </thead>
                     <tbody id="sciTableBody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECTION: CHECKLIST HR & FORMAZIONE -->
+        <div id="checklist" class="section">
+            <div class="card">
+                <div style="margin-bottom:20px; border-left: 4px solid var(--info); padding: 10px; background: #eefbff;">
+                    <h4 style="margin-top:0; color:var(--primary);">Istruzioni per la Compilazione (Metodo PDCA)</h4>
+                    <p style="font-size:0.9rem;"><strong>Tracciabilità:</strong> Ogni numero deve avere una "carta d'identità" ricostruibile.<br>
+                    <strong>Stime:</strong> Descrivere formalmente il metodo se usato.<br>
+                    <strong>Carenze:</strong> Segnalare immediatamente all'SRM se i dati sono incompleti.</p>
+                </div>
+
+                <table id="checklistTable">
+                    <thead>
+                        <tr>
+                            <th>Sezione</th>
+                            <th>Punto di Controllo (Checkpoint)</th>
+                            <th>Requisito (ESRS)</th>
+                            <th>Fonte Verifica</th>
+                            <th>Esito (Sì/No)</th>
+                            <th>Note / Azioni Correttive</th>
+                        </tr>
+                    </thead>
+                    <tbody id="checklistBody">
                         <!-- Populated by JS -->
                     </tbody>
                 </table>
@@ -690,7 +719,17 @@
             labels: ['2024 (Base)', '2025 Q1', '2025 Q2', '2025 Q3', '2025 Q4', '2026 Q1'],
             actual: [29.11, 28.5, 27.8, 26.9, 26.1, 25.8],
             target: [29.11, 28.5, 27.9, 27.3, 26.8, 26.2]
-        }
+        },
+        checklistData: [
+            { id: 1, section: "Generale", checkpoint: "Il dato è completo e copre l'intero perimetro aziendale?", req: "Completezza", source: "Estrazione software gestionale", outcome: false, notes: "" },
+            { id: 2, section: "Generale", checkpoint: "Esiste documentazione che provi l'accuratezza del dato?", req: "Verificabilità", source: "Archivio digitale/cartaceo", outcome: false, notes: "" },
+            { id: 3, section: "HR (Social)", checkpoint: "Il numero di dipendenti e il turnover sono allineati ai registri?", req: "Rappresentazione fedele", source: "Libro Unico del Lavoro (LUL)", outcome: false, notes: "" },
+            { id: 4, section: "HR (Social)", checkpoint: "I dati su diversità e inclusione rispettano i requisiti sociali?", req: "Conformità ESRS", source: "Database HR / SA8000", outcome: false, notes: "" },
+            { id: 5, section: "Prevenzione e Formazione", checkpoint: "Le ore medie di formazione per dipendente sono calcolate correttamente?", req: "Accuratezza", source: "Registri formativi", outcome: false, notes: "" },
+            { id: 6, section: "Prevenzione e Formazione", checkpoint: "Il calcolo include tutte le tipologie di formazione (sicurezza, tecnica, etc.)?", req: "Pertinenza", source: "Piano Formativo Annuale", outcome: false, notes: "" },
+            { id: 7, section: "Prevenzione e Formazione", checkpoint: "I dati formativi sono validati secondo gli standard ISO 45001 / SA8000?", req: "Affidabilità", source: "Report di Audit Interno", outcome: false, notes: "" },
+            { id: 8, section: "Sistemi", checkpoint: "Il software utilizzato per il calcolo delle ore è sicuro e aggiornato?", req: "Controllo IT", source: "Gestione Sistemi Informativi", outcome: false, notes: "" }
+        ]
     };
 
     // Variabile temporanea per l'immagine caricata (Base64)
@@ -719,8 +758,23 @@
     }
     function loadState() {
         const saved = localStorage.getItem('cmServiceDashboardState');
-        if (saved) appState = JSON.parse(saved);
+        if (saved) {
+            const loaded = JSON.parse(saved);
+            appState = { ...appState, ...loaded }; // Merge defaults with saved
+        }
         if(!appState.recentReports) appState.recentReports = [];
+        if(!appState.checklistData) {
+            appState.checklistData = [
+                { id: 1, section: "Generale", checkpoint: "Il dato è completo e copre l'intero perimetro aziendale?", req: "Completezza", source: "Estrazione software gestionale", outcome: false, notes: "" },
+                { id: 2, section: "Generale", checkpoint: "Esiste documentazione che provi l'accuratezza del dato?", req: "Verificabilità", source: "Archivio digitale/cartaceo", outcome: false, notes: "" },
+                { id: 3, section: "HR (Social)", checkpoint: "Il numero di dipendenti e il turnover sono allineati ai registri?", req: "Rappresentazione fedele", source: "Libro Unico del Lavoro (LUL)", outcome: false, notes: "" },
+                { id: 4, section: "HR (Social)", checkpoint: "I dati su diversità e inclusione rispettano i requisiti sociali?", req: "Conformità ESRS", source: "Database HR / SA8000", outcome: false, notes: "" },
+                { id: 5, section: "Prevenzione e Formazione", checkpoint: "Le ore medie di formazione per dipendente sono calcolate correttamente?", req: "Accuratezza", source: "Registri formativi", outcome: false, notes: "" },
+                { id: 6, section: "Prevenzione e Formazione", checkpoint: "Il calcolo include tutte le tipologie di formazione (sicurezza, tecnica, etc.)?", req: "Pertinenza", source: "Piano Formativo Annuale", outcome: false, notes: "" },
+                { id: 7, section: "Prevenzione e Formazione", checkpoint: "I dati formativi sono validati secondo gli standard ISO 45001 / SA8000?", req: "Affidabilità", source: "Report di Audit Interno", outcome: false, notes: "" },
+                { id: 8, section: "Sistemi", checkpoint: "Il software utilizzato per il calcolo delle ore è sicuro e aggiornato?", req: "Controllo IT", source: "Gestione Sistemi Informativi", outcome: false, notes: "" }
+            ];
+        }
     }
 
     // --- AUTH ---
@@ -746,6 +800,7 @@
     // --- RENDER ALL ---
     function renderAll() {
         renderSciTable();
+        renderChecklistTable();
         renderPredictiveGrid();
         updateDashboardKPIs();
         populateUnitSelect();
@@ -1021,6 +1076,43 @@
         });
     }
 
+    function renderChecklistTable() {
+        const tb = document.getElementById('checklistBody');
+        tb.innerHTML = '';
+        appState.checklistData.forEach((item, idx) => {
+            const tr = document.createElement('tr');
+
+            // Outcome Button
+            const btnClass = item.outcome ? 'btn-success' : 'btn-danger';
+            const btnText = item.outcome ? 'SÌ' : 'NO';
+            const outcomeHtml = `<button class="btn ${btnClass}" style="width:60px; font-weight:bold;" onclick="toggleChecklistOutcome(${idx})">${btnText}</button>`;
+
+            // Notes Input
+            const notesHtml = `<input type="text" value="${item.notes}" onblur="updateChecklistNotes(${idx}, this.value)" style="width:100%; border:1px solid #ddd; padding:5px; border-radius:4px;" placeholder="Note / Azioni...">`;
+
+            tr.innerHTML = `
+                <td><strong>${item.section}</strong></td>
+                <td>${item.checkpoint}</td>
+                <td>${item.req}</td>
+                <td><small>${item.source}</small></td>
+                <td style="text-align:center;">${outcomeHtml}</td>
+                <td>${notesHtml}</td>
+            `;
+            tb.appendChild(tr);
+        });
+    }
+
+    function toggleChecklistOutcome(idx) {
+        appState.checklistData[idx].outcome = !appState.checklistData[idx].outcome;
+        saveState();
+        renderChecklistTable();
+    }
+
+    function updateChecklistNotes(idx, val) {
+        appState.checklistData[idx].notes = val;
+        saveState();
+    }
+
     function calculateRisk(unit) {
         // Advanced Logic for "Analisi Automatica"
         let riskScore = 0;
@@ -1241,7 +1333,13 @@
         document.getElementById(sid).classList.add('active');
         document.querySelectorAll('.nav-links a').forEach(e=>e.classList.remove('active'));
         if(el) el.classList.add('active');
-        const t = {'dashboard':'Panoramica Sicurezza & KPI','sci-rs':'Governance e Validazione Dati','predictive':'Analisi Rischi & Alert Predittivi','mobile':'Data Entry Mobile'};
+        const t = {
+            'dashboard':'Panoramica Sicurezza & KPI',
+            'sci-rs':'Governance e Validazione Dati',
+            'checklist':'Check-list HR & Formazione (SCI-RS)',
+            'predictive':'Analisi Rischi & Alert Predittivi',
+            'mobile':'Data Entry Mobile'
+        };
         document.getElementById('pageTitle').innerText = t[sid];
     }
     function initChart() {
